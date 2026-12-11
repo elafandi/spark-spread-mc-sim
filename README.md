@@ -4,20 +4,22 @@ This repository contains a simple project to price a simulated spark spread opti
 ## Problem statement
 A spark spread option is a financial derivative that gives its holder the right, but not the obligation, to buy a certain amount of electricity at the cost of the gas needed to produce it, plus a fixed strike. The present value of such an option is thus
 
-$$
+```math
 	V = e^{-rT} \max \lbrace 0, S_P(T) - h S_G(T) - K \rbrace,
-$$
+```
 
 where $r$ is the risk-free interest rate, $T$ is the maturity, $S_P$ is the price of power, $S_G$ is the price of gas, $h$ is the heat rate of the power plant's generation, and $K$ is the strike price. We seek to find $\mathrm{E}[V]$, which we take to be the fair price of the option.
 
 For both power and gas, we model the log price as a seasonal curve plus an [Ornstein-Uhlenbeck process](https://en.wikipedia.org/wiki/Ornstein%E2%80%93Uhlenbeck_process). Thus for $i \in \lbrace P, G \rbrace$, we have
 
-$$\begin{align*}
+```math
+\begin{align*}
 \ln S_i(t) &= f_i(t) + X_i(t), \\
 d X_i &= -\theta_i X_i \, dt + \sigma_i \, dW_i, \\
 X_i(0) &= 0, \\
 \mathrm{E}[S_i(T)] &= F_i,
-\end{align*}$$
+\end{align*}
+```
 
 where $\theta_i$ and $\sigma_i$ are parameters, $W_i$ is the [Wiener process](https://en.wikipedia.org/wiki/Wiener_process), and $F_i$ is a given forward price (which we take as the market-implied expectation). We also assume a correlation $d \langle W_P, W_G \rangle = \rho \, dt$.
 
@@ -25,45 +27,47 @@ where $\theta_i$ and $\sigma_i$ are parameters, $W_i$ is the [Wiener process](ht
 
 To derive a closed-form expression for $X_i(T)$, we first take the differential of $e^{\theta_i t} X_i(t)$ and apply the product rule:
 
-$$
+```math
 d(e^{\theta_i t} X_i) = \theta_i e^{\theta_i t} X_i \, dt + e^{\theta_i t}(-\theta_i X_i \, dt + \sigma_i \, dW_i) = \sigma_i e^{\theta_i t} \, dW_i.
-$$
+```
 
 Integrating over time, and using the initial value $X_i(0)=0$, we have
 
-$$
+```math
 X_i(T) = \sigma_i \int_0^T e^{-\theta_i (T-s)} \, dW_i(s).
-$$
+```
 
 Thus $X_i$, as an $L^2$ limit of Gaussian sums, is itself Gaussian. The Wiener integral of a deterministic function has mean zero, so $\mathrm{E}[X_i(T)] = 0$. By [Itô isometry](https://en.wikipedia.org/wiki/It%C3%B4_isometry) and the fact that the integrand is deterministic,
 
-$$
+```math
 v_i := \mathrm{Var}(X_i(T)) = \mathrm{E}[X_i^2(T)] = \sigma_i^2 \int_0^T e^{-2\theta_i(T-s)} \, ds = \sigma_i^2 \frac{1- e^{-2 \theta_i T}}{2 \theta_i}.
-$$
+```
 
 To find $f_i(T)$, we calculate
 
-$$
+```math
 F_i = \mathrm{E}[S_i(T)] = \mathrm{E}[\exp(f_i(T) + X_i(T))] = \exp \left(f_i(T) + \frac 12 v_i \right)
-$$
+```
 
 and therefore $f_i(T) = \ln F_i - \frac 12 v_i$, which implies
 
-$$
+```math
 S_i(T) = F_i \exp \left( -\frac 12 v_i + X_i(T) \right).
-$$
+```
 
 ## Finding the correlation coefficient
 
 Let $W_G = \rho W_P + \sqrt{1 - \rho^2} W_\perp$ for an independent Wiener process $W_\perp$. Using the bilinear form of the Itô isometry, we have:
 
-$$\begin{align*}
+```math
+\begin{align*}
 c := \mathrm{Cov}(X_P(T), X_G(T))
 &= \sigma_P \sigma_G \mathrm{E} \left[ \int_0^T e^{-\theta_P(T-s)} \, dW_P(s) \, \int_0^T e^{-\theta_G(T-s)} \rho \, dW_P(s) \right] \\
 &= \rho \sigma_P \sigma_G \int_0^T e^{-(\theta_P + \theta_G)(T-s)} \, ds \\
 &= \rho \sigma_P \sigma_G \frac{1 - e^{-(\theta_P + \theta_G)T}}{\theta_P + \theta_G} \\
 \rho_T := \mathrm{Corr}(X_P(T), X_G(T)) &= \frac{c}{\sqrt{v_P v_G}}
-\end{align*}$$
+\end{align*}
+```
 
 The $W_\perp$ term contributes zero because it is independent of $W_P$.
 
@@ -71,43 +75,47 @@ The $W_\perp$ term contributes zero because it is independent of $W_P$.
 
 The model discussed above produces the same joint distribution of terminal prices as a pair of geometric Brownian motions with effective volatilities $\sqrt{v_P/T}$ and $\sqrt{v_G/T}$ and log-correlation $\rho_T$. [Margrabe's formula](https://en.wikipedia.org/wiki/Margrabe%27s_formula) can thus be used to price the spark-spread option when $K = 0$. We define
 
-$$
+```math
   w := v_P + v_G - 2c.
-$$
+```
 
 By Margrabe's formula, the fair price for the spark spread option at time 0 is equal to
 
-$$
+```math
   e^{-rT} F_P N(d_1) - e^{-rT} h F_G N(d_2),
-$$
+```
 
 where $N$ is the cumulative distribution function for a standard normal, and
 
-$$\begin{align*}
+```math
+\begin{align*}
   d_1 &= \frac 1{\sqrt w} \ln \frac{F_P}{h F_G} + \frac 12 \sqrt w, \\
   d_2 &= d_1 - \sqrt w.
-\end{align*}$$
+\end{align*}
+```
 
 ## Using Kirk's approximation
 
 When $K$ is nonzero but small relative to $hF_G$, we define
 
-$$
+```math
   w_K := v_P + \left( \frac{hF_G}{hF_G + K} \right)^2 v_G - 2 \frac{hF_G}{hF_G + K} c.
-$$
+```
 
 Then Kirk's approximation implies the fair price for the spark spread option at time 0 is *approximately* equal to
 
-$$
+```math
   e^{-rT} F_P N(d_1) - e^{-rT} (hF_G + K) N(d_2),
-$$
+```
 
 where $N$ is defined as before and
 
-$$\begin{align*}
+```math
+\begin{align*}
   d_1 &= \frac 1{\sqrt{w_K}} \ln \frac{F_P}{h F_G + K} + \frac 12 \sqrt{w_K}, \\
   d_2 &= d_1 - \sqrt{w_K}.
-\end{align*}$$
+\end{align*}
+```
 
 When $K=0$, this formula reduces to the Margrabe case, and the approximation becomes exact.
 
@@ -115,7 +123,7 @@ When $K=0$, this formula reduces to the Margrabe case, and the approximation bec
 
 To simulate Gaussian RVs $X_P \sim \mathcal N(0, v_P)$ and $X_G \sim \mathcal N(0, v_G)$ with $\mathrm{Cov}(X_P,X_G) = c$, we first sample two standard normal variables $Z_1$ and $Z_2$, then calculate
 
-$$
+```math
 	\begin{bmatrix}
 		X_P \\ X_G
 	\end{bmatrix}
@@ -127,7 +135,7 @@ $$
 	\begin{bmatrix}
 		Z_1 \\ Z_2
 	\end{bmatrix}.
-$$
+```
 
 We then use $X_P$ and $X_G$ to find $S_P$ and $S_G$, and use those in turn to find the option value $V$. We then do this $n$ times, take the sample mean of $V$, and take the standard error of the sample mean.
 
@@ -135,27 +143,27 @@ We then use $X_P$ and $X_G$ to find $S_P$ and $S_G$, and use those in turn to fi
 
 To reduce the variance of the sample mean, we can use the [control variates method](https://en.wikipedia.org/wiki/Control_variates) by comparing the sampled variables against correlated variables with a known expectation: in this case, the present value of a zero-strike option,
 
-$$
+```math
 	C = e^{-rT} \max \lbrace 0, S_P(T) - hS_G(T) \rbrace,
-$$
+```
 
 whose expectation we can calculate with Margrabe. We define
 
-$$
+```math
 	\beta = \frac{\mathrm{Cov}(V,C)}{\mathrm{Var}(C)}.
-$$
+```
 
 The residual value
 
-$$
+```math
 	V^* = V - \beta (C - \mathrm{E}[C])
-$$
+```
 
 will have the same expectation as $V$, and will have variance
 
-$$
+```math
 	\mathrm{Var}(V^*) = \mathrm{Var}(V) (1 - \mathrm{Corr}(V,C)^2).
-$$
+```
 
 Estimating $\beta$ from the sample variance and covariance introduces a bias of order $1/n$.
 
@@ -163,9 +171,9 @@ Estimating $\beta$ from the sample variance and covariance introduces a bias of 
 
 We can also reduce the variance of the sample mean via the [antithetic variates method](https://en.wikipedia.org/wiki/Antithetic_variates). Because $X_P$ and $X_G$ are jointly Gaussian with mean zero, $V(X_P,X_G)$ has the same distribution as $V' := V(-X_P,-X_G)$. Thus
 
-$$
+```math
 	\mathrm{Var} \left( \frac{V + V'}2 \right) = \frac 12 \mathrm{Var}(V) [1 + \mathrm{Corr}(V,V')].
-$$
+```
 
 When $n$ samples are taken without using antithetic variates, the variance of the sample mean is $\frac 1n \mathrm{Var}(V)$. When $n/2$ pairs of samples are instead taken with antithetic variates, the variance of the sample mean is $\frac 1n \mathrm{Var}(V) [1 + \mathrm{Corr}(V,V')]$.
 
