@@ -5,12 +5,12 @@ This repository contains a simple project to price a simulated spark spread opti
 A spark spread option is a financial derivative that gives its holder the right, but not the obligation, to buy a certain amount of electricity at the cost of the gas needed to produce it, plus a fixed strike. The present value of such an option is thus
 
 $$
-	V = e^{-rT} \max\{0, S_P(T) - h S_G(T) - K\},
+	V = e^{-rT} \max \lbrace 0, S_P(T) - h S_G(T) - K \rbrace,
 $$
 
 where $r$ is the risk-free interest rate, $T$ is the maturity, $S_P$ is the price of power, $S_G$ is the price of gas, $h$ is the heat rate of the power plant's generation, and $K$ is the strike price. We seek to find $\mathrm{E}[V]$, which we take to be the fair price of the option.
 
-For both power and gas, we model the log price as a seasonal curve plus an [Ornstein-Uhlenbeck process](https://en.wikipedia.org/wiki/Ornstein%E2%80%93Uhlenbeck_process). Thus for $i \in \{P, G\}$, we have
+For both power and gas, we model the log price as a seasonal curve plus an [Ornstein-Uhlenbeck process](https://en.wikipedia.org/wiki/Ornstein%E2%80%93Uhlenbeck_process). Thus for $i \in \lbrace P, G \rbrace$, we have
 
 $$\begin{align*}
 \ln S_i(t) &= f_i(t) + X_i(t), \\
@@ -136,7 +136,7 @@ We then use $X_P$ and $X_G$ to find $S_P$ and $S_G$, and use those in turn to fi
 To reduce the variance of the sample mean, we can use the [control variates method](https://en.wikipedia.org/wiki/Control_variates) by comparing the sampled variables against correlated variables with a known expectation: in this case, the present value of a zero-strike option,
 
 $$
-	C = e^{-rT} \max \{0, S_P(T) - hS_G(T)\},
+	C = e^{-rT} \max \lbrace 0, S_P(T) - hS_G(T) \rbrace,
 $$
 
 whose expectation we can calculate with Margrabe. We define
