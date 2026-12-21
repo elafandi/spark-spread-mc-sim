@@ -47,16 +47,21 @@ def monte_carlo(n, K, rng, antithetic=False, control=False, print_corr=True):
     V = discount * np.maximum(S_P - h * S_G - K, 0)
     if control:
         C = discount * np.maximum(S_P - h * S_G, 0)
+        if antithetic:
+            if print_corr:
+                print("Correlation between V and V':", np.corrcoef(V[:m], V[m:])[0,1])
+            V = (V[:m] + V[m:]) / 2
+            C = (C[:m] + C[m:]) / 2
         beta = np.cov(V, C)[0,1] / np.var(C, ddof=1)
         V = V - beta * (C - margrabe(T,r,h,F_P,F_G,v_P,v_G,c))
-    if antithetic:
+    elif antithetic:
         if print_corr:
             print("Correlation between V and V':", np.corrcoef(V[:m], V[m:])[0,1])
         V = (V[:m] + V[m:]) / 2
     return V.mean(), V.std(ddof=1) / np.sqrt(m)
 
 if __name__ == "__main__":
-    rng = np.random.default_rng(0)
+    rng = np.random.default_rng(2026)
     print(f"Corr(X_P(T),X_G(T)) = {c / np.sqrt(v_P * v_G):.4f}")
     print()
     print("Experiment 1: K=0")

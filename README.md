@@ -177,20 +177,42 @@ We can also reduce the variance of the sample mean via the [antithetic variates 
 
 When $n$ samples are taken without using antithetic variates, the variance of the sample mean is $\frac 1n \mathrm{Var}(V)$. When $n/2$ pairs of samples are instead taken with antithetic variates, the variance of the sample mean is $\frac 1n \mathrm{Var}(V) [1 + \mathrm{Corr}(V,V')]$.
 
+## Antithetic and control variates
+
+These two types of variates can be stacked as follows: We take $C' := C(-X_P,-X_G)$ and define
+
+```math
+	\beta_A = \frac{\mathrm{Cov} \left( \frac{V + V'}2, \frac{C + C'}2 \right)}{\mathrm{Var} \left( \frac{C + C'}2 \right)},
+```
+
+then subsequently define
+
+```math
+	V_A^* = \frac{V + V'}2 - \beta_A \left( \frac{C + C'}2 - \mathrm{E}[C] \right).
+```
+
+Note that to select the optimal $\beta_A$, the antithetic variates technique has to be applied *before* the control variates technique. A previous version of this project erroneously calculated $\beta_A$ experimentally from the stacked vectors $[V, V']$ and $[C, C']$. Under this construction, the "antithetic pairs" $V - \beta_A (C - \mathrm{E}[C])$ and $V' - \beta_A (C' - \mathrm{E}(C'))$ were positively correlated, resulting in a *decrease* of precision compared to using the antithetic variates alone. This mistake has been fixed in the latest version of the code.
+
 ## Results
 
 The following sample parameters were used: $T = 1.0$, $r = 0.03$, $h = 10.0$, $F_P = 50.0$, $F_G = 3.0$, $\theta_P = 3.0$, $\sigma_P = 1.0$, $\theta_G = 1.0$, $\sigma_G = 0.5$, $\rho = 0.6$. These parameters are purely arbitrary and not calibrated to any real-world figures.
 
-400,000 trials were run in each Monte Carlo simulation. When antithetic variates were used in a simulation, the observed correlation between $V$ and $V'$ is noted. Experiments 1 and 2 use a single generator seeded with 0.
+400,000 trials were run in each Monte Carlo simulation. When antithetic variates were used in a simulation, the observed correlation between $V$ and $V'$ is noted. Experiments 1 and 2 use a single generator seeded with 2026. The results from both the Python and C++ implementations are given; they differ in their last digits due to using different pseudorandom generators.
 
 ### Experiment 1: $K = 0$
 
 The first experiment was taken with $K=0$, which has a precise solution via Margrabe's formula: $E[V] = 19.8605$.
 
-| Variate used | Price | Standard error | Correlation between antithetic pairs |
+| Variate used (Python) | Price | Standard error | Correlation between antithetic pairs |
 | --- | --- | --- | --- |
-| None | 19.8964 | 0.0268 | n/a |
-| Antithetic | 19.8536 | 0.0131 | -0.7581 |
+| None | 19.8230 | 0.0267 | n/a |
+| Antithetic | 19.8678 | 0.0132 | -0.7585 |
+| Control | 19.8605 | 0.0000 | n/a |
+
+| Variate used (C++) | Price | Standard error | Correlation between antithetic pairs |
+| --- | --- | --- | --- |
+| None | 19.8354 | 0.0266 | n/a |
+| Antithetic | 19.8618 | 0.0131 | -0.7595 |
 | Control | 19.8605 | 0.0000 | n/a |
 
 Both the unmodified and antithetic simulations produce results within two standard errors of the true value. The control variate was used to test the accuracy of the implementation: $C=V$ when $K=0$, so zero variance is expected.
@@ -199,25 +221,34 @@ Both the unmodified and antithetic simulations produce results within two standa
 
 The second experiment was taken with $K=5$, which has an approximate solution via Kirk's formula: $E[V] \approx 15.6456$.
 
-| Variate(s) used | Price | Standard error | Correlation between antithetic pairs |
+| Variate(s) used (Python) | Price | Standard error | Correlation between antithetic pairs |
 | --- | --- | --- | --- |
-| None | 15.6706 | 0.0256 | n/a |
-| Antithetic | 15.6315 | 0.0143 | -0.6885 |
-| Control | 15.6508 | 0.0021 | n/a |
-| Antithetic and control | 15.6486 | 0.0025 | 0.4217 |
+| None | 15.6563 | 0.0256 | n/a |
+| Antithetic | 15.6745 | 0.0144 | -0.6871 |
+| Control | 15.6485 | 0.0021 | n/a |
+| Antithetic and control | 15.6488 | 0.0019 | -0.6891 |
 
-Three of these four methods agree with Kirk's approximation within about one standard error, but the control variate simulation is approximately 2.5 standard errors above it; this is likely due to inaccuracy in the approximation.
+| Variate(s) used (C++) | Price | Standard error | Correlation between antithetic pairs |
+| --- | --- | --- | --- |
+| None | 15.6623 | 0.0256 | n/a |
+| Antithetic | 15.6375 | 0.0142 | -0.6921 |
+| Control | 15.6487 | 0.0021 | n/a |
+| Antithetic and control | 15.6494 | 0.0019 | -0.6863 |
 
-When control variates are not used, we find experimentally that $V$ and $V'$ are negatively correlated, and so taking antithetic variates reduces the standard error of the sample mean. However, the residuals from the control variates method do not have this property: most of the odd component of $V$ is common with $C$ and thus removed, leaving a function with a greater even component. Consequently, using both variates is slightly worse than using the control variate alone, though it remains far better than using the antithetic variate alone. Note that when both variates are used, the variance factor measured is $1 + 0.42 = 1.42$, which lines up with the observed variance ratio of $(0.0025 / 0.0021)^2 \approx 1.42$.
+All of these implementations produce results within two standard errors of the true value. We note that taking control variates results in a much more dramatic drop in standard error compared to taking antithetic variates; and that taking antithetic variates still results in a modest decrease in standard error when control variates are already used.
 
 ### Experiment 3: Consistency with multiple seeds
 
-$K$ is set to zero again for the third trial, which runs simulations for 1000 different random seeds both with and without antithetic variates. Among the trials without variates, 95% are within 1.96 standard errors from the true value; among the trials with antithetic variates, 94.8% are. The expected proportion was 95% ± 0.7%.
+$K$ is set to zero again for the third trial, which runs simulations for 1000 different random seeds both with and without antithetic variates. The expected proportion of trials within 1.96 standard errors from the true value was 95% ± 0.7%.
+
+| Variate used | Python trials inside 1.96 SE from true value | C++ trials inside 1.96 SE from true value |
+| --- | --- | --- |
+| None | 0.950 | 0.947 |
+| Antithetic | 0.948 | 0.953 |
 
 ## Future expansions
 
 Some directions I want to take to expand this project, listed in order of priority:
-* As mentioned in the intro, I want to port the implementation to C++, and I want to validate the results against the same tests as the Python version (though the results won't match exactly since the RNGs will differ.)
 * I want to sweep over several values of $K$ to measure Kirk's approximation error as $K$ grows relative to $hF_G$.
 * It could be interesting to cross-check these results with a finite element analysis of the PDEs, comparing the two approaches on accuracy and cost.
 * I could find the delta and vega of this option (the value's sensitivity to the forward prices and volatility parameters).
