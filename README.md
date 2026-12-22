@@ -191,7 +191,7 @@ then subsequently define
 	V_A^* = \frac{V + V'}2 - \beta_A \left( \frac{C + C'}2 - \mathrm{E}[C] \right).
 ```
 
-Note that to select the optimal $\beta_A$, the antithetic variates technique has to be applied *before* the control variates technique. A previous version of this project erroneously calculated $\beta_A$ experimentally from the stacked vectors $[V, V']$ and $[C, C']$. Under this construction, the "antithetic pairs" $V - \beta_A (C - \mathrm{E}[C])$ and $V' - \beta_A (C' - \mathrm{E}(C'))$ were positively correlated, resulting in a *decrease* of precision compared to using the antithetic variates alone. This mistake has been fixed in the latest version of the code.
+Note that to select the optimal $\beta_A$, the antithetic variates technique has to be applied *before* the control variates technique. A previous version of this project erroneously calculated $\beta_A$ experimentally from the stacked vectors $[V, V']$ and $[C, C']$. Under this construction, the "antithetic pairs" $V - \beta_A (C - \mathrm{E}[C])$ and $V' - \beta_A (C' - \mathrm{E}[C'])$ were positively correlated, resulting in a *decrease* of precision compared to using the control variate alone. This mistake has been fixed in the latest version of the code.
 
 ## Results
 
@@ -235,7 +235,9 @@ The second experiment was taken with $K=5$, which has an approximate solution vi
 | Control | 15.6487 | 0.0021 | n/a |
 | Antithetic and control | 15.6494 | 0.0019 | -0.6863 |
 
-All of these implementations produce results within two standard errors of the true value. We note that taking control variates results in a much more dramatic drop in standard error compared to taking antithetic variates; and that taking antithetic variates still results in a modest decrease in standard error when control variates are already used.
+We note that taking control variates results in a much more dramatic drop in standard error compared to taking antithetic variates; and that taking antithetic variates still results in a modest decrease in standard error when control variates are already used.
+
+All of these implementations produce results within two standard errors of the Kirk approximation; however, the Python trial with the antithetic variate and the C++ trial with both variates sit right on this boundary, and all four estimates using the control variate are above Kirk by 0.003 to 0.004. Since the trials are independent, this suggests an error in the Kirk approximation.
 
 ### Experiment 3: Consistency with multiple seeds
 
@@ -250,5 +252,6 @@ $K$ is set to zero again for the third trial, which runs simulations for 1000 di
 
 Some directions I want to take to expand this project, listed in order of priority:
 * I want to sweep over several values of $K$ to measure Kirk's approximation error as $K$ grows relative to $hF_G$.
+* I could parallelize the Monte Carlo simulation, assigning child processes to run their own trials and combining their results in the parent process.
 * It could be interesting to cross-check these results with a finite element analysis of the PDEs, comparing the two approaches on accuracy and cost.
 * I could find the delta and vega of this option (the value's sensitivity to the forward prices and volatility parameters).

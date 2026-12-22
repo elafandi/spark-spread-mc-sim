@@ -1,11 +1,8 @@
 #include <iostream>
-#include <vector>
-#include <string>
 #include <algorithm>
 #include <cmath>
 #include <random>
 #include <iomanip>
-#include <format>
 
 const double T = 1.0;                         // expiry time for options and forwards
 const double r = 0.03;                        // risk-free interest rate
@@ -20,7 +17,7 @@ double v_P;
 double v_G;
 double c_PG;
 
-// Elements of the correlation matrix for X_i(T) (computed at runtime)
+// Elements of the Cholesky factor of the correlation matrix for X_i(T) (computed at runtime)
 double L_11;
 double L_21;
 double L_22;
