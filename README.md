@@ -1,5 +1,5 @@
 # Spark Spread Option Pricing Simulation
-This repository contains a simple project to price a simulated spark spread option. The goal of this project was threefold: to increase my familiarity with the energy markets; to practice using Monte Carlo simulations; and to brush up on my C++ (the latter is unfulfilled as yet, but I'm going to port it when I get the chance).
+This repository contains a simple project to price a simulated spark spread option. The goal of this project was threefold: to increase my familiarity with the energy markets; to practice using Monte Carlo simulations; and to brush up on my C++.
 
 ## Problem statement
 A spark spread option is a financial derivative that gives its holder the right, but not the obligation, to buy a certain amount of electricity at the cost of the gas needed to produce it, plus a fixed strike. The present value of such an option is thus
